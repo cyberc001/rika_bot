@@ -11,15 +11,18 @@ int main(int argc, char** args)
 
 	config cfg("config.json");
 	dpp::cluster bot(cfg.token);
+
+	radio* cmd_radio = new radio(bot, cfg);
 	std::unordered_map<std::string, bot_command*> commands = {
-		{"radio", new command_radio(bot, cfg)}
+		{"radio_play", new command_radio_play(bot, cfg, cmd_radio)},
+		{"radio_stop", new command_radio_stop(bot, cfg, cmd_radio)}
 	};
 
 	bot.on_ready([&bot, &commands](const dpp::ready_t& e){
 		if(dpp::run_once<struct bot_init>()){
-			//bot.global_bulk_command_delete();	
+			//bot.global_bulk_command_delete();
 			for(auto i = commands.begin(); i != commands.end(); ++i)
-				bot.global_command_create(i->second->create(bot, i->first));
+				bot.global_command_create(i->second->create(i->first));
 		}
 	});
 	bot.on_slashcommand([&bot, &commands](const dpp::slashcommand_t& e){
