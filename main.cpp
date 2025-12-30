@@ -12,7 +12,9 @@ int main(int argc, char** args)
 	config cfg("config.json");
 	dpp::cluster bot(cfg.token);
 
-	radio* cmd_radio = new radio(bot, cfg);
+	voice* vc = new voice();
+
+	radio* cmd_radio = new radio(bot, cfg, vc);
 	std::unordered_map<std::string, bot_command*> commands = {
 		{"radio_play", new command_radio_play(bot, cfg, cmd_radio)},
 		{"radio_stop", new command_radio_stop(bot, cfg, cmd_radio)}

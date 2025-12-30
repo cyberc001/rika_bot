@@ -11,14 +11,16 @@ clean:
 	-rm *.o
 	-rm commands/*.o
 
-rika_bot: main.o config.o command.o commands/radio.o
+rika_bot: main.o config.o voice.o command.o commands/radio.o
 	$(CC) $^ -o $@ $(LIBS)
 main.o: main.cpp
 	$(CCO) $< -o $@
 config.o: config.cpp config.h
 	$(CCO) $< -o $@
+voice.o: voice.cpp voice.h
+	$(CCO) $< -o $@
 
 command.o: command.cpp command.h
 	$(CCO) $< -o $@
-commands/radio.o: commands/radio.cpp commands/radio.h command.h
+commands/radio.o: commands/radio.cpp commands/radio.h command.h voice.h
 	$(CCO) $< -o $@

@@ -2,6 +2,7 @@
 #define COMMANDS_RADIO_H
 
 #include "command.h"
+#include "voice.h"
 #include <unordered_map>
 #include <thread>
 #include <gst/gst.h>
@@ -11,12 +12,12 @@ class radio
 	friend class command_radio_play;
 	friend class command_radio_stop;
 public:
-	radio(dpp::cluster&, config&);
+	radio(dpp::cluster&, config&, voice*);
 	
 	struct station
 	{
 		std::string init(radio* parent, std::string name, std::string uri);
-		void destroy();
+		virtual void destroy();
 
 		std::string name;
 
@@ -30,15 +31,23 @@ public:
 		std::unordered_map<dpp::snowflake, uint32_t> receivers; // guild_id -> shard_id
 	};
 
+	struct _voice_object : public voice_object
+	{
+		_voice_object(radio*, std::shared_ptr<station>);
+		virtual void destroy(dpp::snowflake guild_id);
+
+		radio* parent; std::shared_ptr<station> st;
+	};
+
 	GMainLoop* g_loop;
 
 	dpp::cluster& bot;
 	config& cfg;
+	voice* vc;
 
 private:
 
 	std::unordered_map<std::string, std::shared_ptr<station>> stations;
-	std::unordered_map<dpp::snowflake, std::shared_ptr<station>> global_receivers; // guild_id -> station
 
 	std::thread g_thread;
 	static void g_thread_func(radio& inst);

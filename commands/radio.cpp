@@ -1,7 +1,7 @@
 #include "commands/radio.h"
 
-radio::radio(dpp::cluster& bot, config& cfg):
-	bot(bot), cfg(cfg), g_thread(radio::g_thread_func, std::ref(*this))
+radio::radio(dpp::cluster& bot, config& cfg, voice* vc):
+	bot(bot), cfg(cfg), vc(vc), g_thread(radio::g_thread_func, std::ref(*this))
 {
 	g_loop = g_main_loop_new(NULL, 0);
 }
@@ -97,6 +97,17 @@ void radio::station::destroy()
 }
 
 
+radio::_voice_object::_voice_object(radio* parent, std::shared_ptr<station> st): parent(parent), st(st){}
+void radio::_voice_object::destroy(dpp::snowflake guild_id)
+{
+	st->receivers.erase(guild_id);
+	if(!st->receivers.size()){
+		st->destroy();
+		parent->stations.erase(st->name);
+	}
+}
+
+
 // Subcommands
 
 command_radio_play::command_radio_play(dpp::cluster& bot, config& cfg, radio* parent):
@@ -115,42 +126,32 @@ dpp::slashcommand command_radio_play::create(std::string name)
 
 void command_radio_play::execute(const dpp::slashcommand_t& e)
 {
-	dpp::guild* guild = dpp::find_guild(e.command.guild_id);
 	auto st_info = cfg.stations.find(std::get<std::string>(e.get_parameter("station")));
 	if(st_info == cfg.stations.end()){
 		e.reply("Не знаю такой станции, мип.");
 		return;
 	}
-	if(!guild->connect_member_voice(*e.owner, e.command.get_issuing_user().id))
-		e.reply("Вы не в голосовом канале, нипа~...");
-	else {
-		auto station = parent->stations.find(st_info->first);
-		if(station == parent->stations.end()){
-			// initialize station
-			std::shared_ptr<radio::station> st = std::make_shared<radio::station>();
-			std::string err = st->init(parent, st_info->first, st_info->second);
-			if(err.size()){
-				e.reply("Ошибка создания станции, мип.\n" + err);
-				return;
-			}
-			parent->stations[st_info->first] = st;
-			station = parent->stations.find(st_info->first);
-		}
-		// stop receiving a different station
-		auto prev_station = parent->global_receivers.find(e.command.guild_id);
-		if(prev_station != parent->global_receivers.end() && prev_station->second != station->second){
-			prev_station->second->receivers.erase(e.command.guild_id);
-			if(!prev_station->second->receivers.size()){
-				prev_station->second->destroy();
-				parent->stations.erase(prev_station->second->name);
-			}
-		}
 
-		station->second->receivers[e.command.guild_id] = e.from()->shard_id;
-		parent->global_receivers[e.command.guild_id] = station->second;
-
-		e.reply("Слушаю " + st_info->first + ", нипа~!");
+	auto station = parent->stations.find(st_info->first);
+	if(station == parent->stations.end()){
+		// initialize station
+		std::shared_ptr<radio::station> st = std::make_shared<radio::station>();
+		std::string err = st->init(parent, st_info->first, st_info->second);
+		if(err.size()){
+			e.reply("Ошибка создания станции, мип.\n" + err);
+			return;
+		}
+		parent->stations[st_info->first] = st;
+		station = parent->stations.find(st_info->first);
 	}
+
+	station->second->receivers[e.command.guild_id] = e.from()->shard_id;
+	if(!parent->vc->connect(e, std::make_shared<radio::_voice_object>(parent, station->second))){
+		e.reply("Вы не в голосовом канале, нипа~...");
+		return;
+	}
+
+	e.reply("Слушаю " + st_info->first + ", нипа~!");
 }
 
 command_radio_stop::command_radio_stop(dpp::cluster& bot, config& cfg, radio* parent):
@@ -159,18 +160,7 @@ std::string command_radio_stop::get_desc() const { return "Вам надоело
 
 void command_radio_stop::execute(const dpp::slashcommand_t& e)
 {
-	dpp::guild* guild = dpp::find_guild(e.command.guild_id);
-
-	auto prev_station = parent->global_receivers.find(e.command.guild_id);
-	if(prev_station != parent->global_receivers.end()){
-		prev_station->second->receivers.erase(e.command.guild_id);
-		if(!prev_station->second->receivers.size()){
-			prev_station->second->destroy();
-			parent->stations.erase(prev_station->second->name);
-		}
-		parent->global_receivers.erase(e.command.guild_id);
-	}
-
+	parent->vc->disconnect(e.command.guild_id);
 	e.from()->disconnect_voice(e.command.guild_id);
 	e.reply("Отключаюсь~☆");
 }
