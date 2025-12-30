@@ -153,14 +153,3 @@ void command_radio_play::execute(const dpp::slashcommand_t& e)
 
 	e.reply("Слушаю " + st_info->first + ", нипа~!");
 }
-
-command_radio_stop::command_radio_stop(dpp::cluster& bot, config& cfg, radio* parent):
-	bot_command(bot, cfg), parent(parent){}
-std::string command_radio_stop::get_desc() const { return "Вам надоело слушать, мип~?"; }
-
-void command_radio_stop::execute(const dpp::slashcommand_t& e)
-{
-	parent->vc->disconnect(e.command.guild_id);
-	e.from()->disconnect_voice(e.command.guild_id);
-	e.reply("Отключаюсь~☆");
-}

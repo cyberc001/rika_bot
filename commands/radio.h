@@ -10,7 +10,6 @@
 class radio
 {
 	friend class command_radio_play;
-	friend class command_radio_stop;
 public:
 	radio(dpp::cluster&, config&, voice*);
 	
@@ -66,19 +65,6 @@ public:
 	virtual void execute(const dpp::slashcommand_t&);
 private:
 	radio* parent;
-};
-
-class command_radio_stop : public bot_command
-{
-public:
-	command_radio_stop(dpp::cluster&, config&, radio*);
-
-	virtual std::string get_desc() const;
-
-	virtual void execute(const dpp::slashcommand_t&);
-private:
-	radio* parent;
-
 };
 
 #endif

@@ -4,10 +4,13 @@
 
 #include <iostream>
 
-std::string get_string(nlohmann::json& data, std::string key)
+std::string get_string(nlohmann::json& data, std::string key, bool optional = false)
 {
-	if(!data[key].is_string())
+	if(!data[key].is_string()){
+		if(optional)
+			return "";
 		throw new std::runtime_error("Key '" + key + "' is not a string");
+	}
 	return data[key].get<std::string>();
 }
 nlohmann::json get_json_array(nlohmann::json& data, std::string key)
@@ -33,4 +36,6 @@ config::config(std::string fpath)
 		std::string url = get_string(station, "url");
 		stations[name] = url;
 	}
+
+	yt_dlp_exec = get_string(data, "yt_dlp_exec", true);
 }

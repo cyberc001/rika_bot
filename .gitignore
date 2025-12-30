@@ -3,6 +3,9 @@ rika_bot
 *.swp
 **/*.swp
 
+yt-dlp_linux
+yt_downloads
+
 
 # Prerequisites
 *.d

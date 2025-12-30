@@ -12,6 +12,7 @@ public:
 	std::string token;
 
 	std::unordered_map<std::string, std::string> stations;
+	std::string yt_dlp_exec;
 };
 
 #endif

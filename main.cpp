@@ -2,6 +2,8 @@
 #include <unordered_map>
 #include "config.h"
 #include "commands/radio.h"
+#include "commands/yt.h"
+#include "commands/stop.h"
 
 #include <iostream>
 
@@ -12,13 +14,15 @@ int main(int argc, char** args)
 	config cfg("config.json");
 	dpp::cluster bot(cfg.token);
 
-	voice* vc = new voice();
+	voice* vc = new voice(bot);
 
 	radio* cmd_radio = new radio(bot, cfg, vc);
 	std::unordered_map<std::string, bot_command*> commands = {
 		{"radio_play", new command_radio_play(bot, cfg, cmd_radio)},
-		{"radio_stop", new command_radio_stop(bot, cfg, cmd_radio)}
+		{"stop", new command_stop(bot, cfg, vc)}
 	};
+	if(cfg.yt_dlp_exec.size() > 0)
+		commands["yt_play"] = new command_yt_play(bot, cfg, vc);
 
 	bot.on_ready([&bot, &commands](const dpp::ready_t& e){
 		if(dpp::run_once<struct bot_init>()){
