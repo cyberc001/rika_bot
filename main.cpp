@@ -25,6 +25,8 @@ int main(int argc, char** args)
 		commands["yt_play"] = new command_yt_play(bot, cfg, vc);
 
 	bot.on_ready([&bot, &commands](const dpp::ready_t& e){
+		(void)e;
+
 		if(dpp::run_once<struct bot_init>()){
 			//bot.global_bulk_command_delete();
 			for(auto i = commands.begin(); i != commands.end(); ++i)

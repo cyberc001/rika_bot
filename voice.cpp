@@ -1,6 +1,9 @@
 #include "voice.h"
 
-void voice_object::destroy(dpp::snowflake guild_id) {}
+void voice_object::destroy(dpp::snowflake guild_id)
+{
+	(void)guild_id;
+}
 
 voice::voice(dpp::cluster& bot)
 {
